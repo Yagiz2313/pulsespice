@@ -1,0 +1,22 @@
+* 04 - Common-Emitter 2N2222 BJT Small-Signal Amplifier (Bias, AC Bode & THD)
+.param Vin_amp=15m Freq=1k Rc=2.2k Re=470
+
+Vcc vcc 0 12
+Vin in 0 SIN(0 {Vin_amp} {Freq}) AC 1 0
+Cin in base 10u
+Rb1 vcc base 47k tol=2%
+Rb2 base 0 10k tol=2%
+Q1 coll base emit Q2N2222
+Rc vcc coll {Rc} tol=2%
+Re emit 0 {Re} tol=2%
+Ce emit 0 100u
+Cout coll out 10u
+Rload out 0 10k
+
+.model Q2N2222 NPN(IS=1.434e-14 BF=220 BR=4 NF=1.0 VAF=100 CJE=22p CJC=8p TF=0.4n)
+.op
+.ac dec 35 10 10meg
+.tran 20u 4m
+.four 1k out
+.mc runs=80 seed=21
+.end

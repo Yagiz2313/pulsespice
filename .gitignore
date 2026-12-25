@@ -1,0 +1,14 @@
+build/
+__pycache__/
+*.pyc
+*.pyo
+*.exe
+*.obj
+*.o
+*.a
+*.dll
+*.so
+.vscode/
+.idea/
+*.csv
+*.tmp

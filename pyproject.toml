@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pulsespice"
+version = "1.0.0"
+description = "High-Performance C++14 Analog/Mixed-Signal SPICE Simulator, Python SDK & Interactive Oscilloscope Studio"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.22"]
+
+[project.scripts]
+pulsespice-studio = "pulsespice.server:main"
+
+[tool.setuptools.packages.find]
+where = ["python"]

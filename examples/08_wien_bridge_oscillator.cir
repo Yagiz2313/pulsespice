@@ -1,0 +1,28 @@
+* 08 - Self-Starting Wien-Bridge Sinusoidal Oscillator (Diode AGC + FFT THD)
+.param Rw=10k Cw=15.915n Rf=22k Rg=10k
+
+.subckt OPAMP_FAST inp inm out
+Rin inp inm 10meg
+Egain n1 0 inp inm 50k
+Ro n1 out 30
+.ends
+
+Xop vp vn out OPAMP_FAST
+* Positive feedback Wien RC network (f0 = 1 / (2*pi*Rw*Cw) = 1.000 kHz)
+Rs out n_mid {Rw} tol=1%
+Cs n_mid vp {Cw} tol=2%
+Rp vp 0 {Rw} tol=1%
+Cp vp 0 {Cw} tol=2%
+
+* Negative feedback with nonlinear antiparallel diode soft-clipping AGC
+Rfb out vn {Rf}
+Rlim out n_d 12k
+D1 n_d vn D1N4148
+D2 vn n_d D1N4148
+Rg vn 0 {Rg}
+
+.model D1N4148 D(IS=2.52n N=1.752 RS=0.568)
+.ic V(vp)=0.15
+.tran 20u 22m uic
+.four 1k out
+.end

@@ -1,0 +1,13 @@
+* 02 - Second-Order Underdamped Series RLC Resonator (f0 = 15.9 kHz, Q = 3.16)
+.param R_damp=31.6 L_val=1m C_val=100n
+
+Vin in 0 PULSE(0 5 10u 5n 5n 400u 800u) AC 1 0
+R1 in n1 {R_damp} tol=5%
+L1 n1 out {L_val} tol=5%
+C1 out 0 {C_val} tol=5%
+
+.op
+.ac dec 50 100 1meg
+.tran 2u 400u
+.mc runs=100 seed=7
+.end

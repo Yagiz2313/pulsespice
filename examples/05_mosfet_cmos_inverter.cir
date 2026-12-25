@@ -1,0 +1,15 @@
+* 05 - CMOS Logic Inverter (NMOS + PMOS) VTC DC Sweep & Switching Transient
+.param Vdd_val=5.0 Cload=50p
+
+Vdd vdd 0 {Vdd_val}
+Vin in 0 PULSE(0 {Vdd_val} 20n 5n 5n 80n 200n)
+Mp out in vdd vdd PMOS1 W=40u L=1u
+Mn out in 0 0 NMOS1 W=20u L=1u
+Cl out 0 {Cload}
+
+.model NMOS1 NMOS(VTO=1.0 KP=200u LAMBDA=0.02 CGS=2p CGD=1p)
+.model PMOS1 PMOS(VTO=-1.0 KP=100u LAMBDA=0.02 CGS=2p CGD=1p)
+.op
+.dc Vin 0 5 0.05
+.tran 1n 300n
+.end

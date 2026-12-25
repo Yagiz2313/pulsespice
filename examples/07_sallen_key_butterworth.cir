@@ -1,0 +1,24 @@
+* 07 - 10 kHz Active Sallen-Key 2nd-Order Butterworth Low-Pass Filter (.subckt + MC)
+.param R1_val=10k R2_val=10k C1_val=2.2508n C2_val=1.1254n
+
+.subckt OPAMP_REAL inp inm out
+Rin inp inm 10meg
+G1 0 n1 inp inm 1m
+Rdom n1 0 100meg
+Cdom n1 0 15.9p
+Ebuf n2 0 n1 0 1.0
+Rout n2 out 50
+.ends
+
+Vin in 0 PULSE(0 1 10u 50n 50n 300u 600u) AC 1 0
+R1 in n1 {R1_val} tol=2%
+R2 n1 n2 {R2_val} tol=2%
+C1 n1 out {C1_val} tol=5%
+C2 n2 0 {C2_val} tol=5%
+Xop n2 out out OPAMP_REAL
+
+.op
+.ac dec 45 100 1meg
+.tran 2u 250u
+.mc runs=150 seed=42
+.end

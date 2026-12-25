@@ -1,0 +1,15 @@
+* 06 - 100 kHz Buck DC-DC Power Converter (12V -> 5V SMPS)
+.param Vin_dc=12 Duty=0.45 Fsw=100k L_buck=100u C_out=22u R_load=5
+
+Vin vin 0 {Vin_dc}
+Vpwm gate 0 PULSE(0 10 0 30n 30n {Duty/Fsw} {1/Fsw})
+S1 vin sw gate 0 SWMOD
+Dfree 0 sw D_SCHOTTKY
+L1 sw out {L_buck} dcr=0.05 tol=5%
+C1 out 0 {C_out} esr=0.02 tol=10%
+Rload out 0 {R_load} tol=5%
+
+.model SWMOD SW(RON=0.04 ROFF=1meg VT=5.0 VH=0.5)
+.model D_SCHOTTKY D(IS=5u N=1.08 RS=0.04 CJO=80p)
+.tran 0.4u 0.9m uic method=trap adaptive=1
+.end

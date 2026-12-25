@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseSPICE Studio — C++14 Analog/Mixed-Signal Circuit Simulator</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="2 12 6 12 9 4 15 20 18 12 22 12"></polyline>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">PulseSPICE <span class="badge-cpp">C++14 ENGINE</span></div>
+        <div class="brand-sub">MNA · Sparse LU · Newton-Raphson · Adaptive LTE · Multi-Threaded MC</div>
+      </div>
+    </div>
+
+    <div class="toolbar-controls">
+      <div class="ctrl-group">
+        <label for="presetSelect">Circuit Preset</label>
+        <select id="presetSelect"></select>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="methodSelect">Integration</label>
+        <select id="methodSelect">
+          <option value="trap" selected>Trapezoidal</option>
+          <option value="gear2">Gear-2 (BDF2)</option>
+          <option value="be">Backward Euler</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label for="solverSelect">Linear Solver</label>
+        <select id="solverSelect">
+          <option value="auto" selected>Hybrid Auto</option>
+          <option value="sparse">Sparse LU</option>
+          <option value="dense">Dense LU</option>
+        </select>
+      </div>
+
+      <label class="toggle-chip" title="Enable Local Truncation Error Adaptive Timestepping">
+        <input type="checkbox" id="adaptiveToggle" checked />
+        <span>Adaptive LTE</span>
+      </label>
+    </div>
+
+    <div class="toolbar-actions">
+      <button id="btnSimulate" class="btn btn-primary" title="Ctrl + Enter">Simulate</button>
+      <button id="btnMonteCarlo" class="btn btn-accent">Monte Carlo</button>
+      <button id="btnExportCsv" class="btn btn-ghost" title="Export waveforms to CSV">Export CSV</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT SIDEBAR: Netlist, Live Param Sliders, Topology Graph -->
+    <aside class="sidebar">
+      <section class="panel panel-editor">
+        <div class="panel-header">
+          <span>SPICE3 Netlist Editor</span>
+          <span class="hint-kbd">Ctrl+Enter to run</span>
+        </div>
+        <div id="presetDesc" class="preset-desc"></div>
+        <textarea id="netlistEditor" spellcheck="false"></textarea>
+      </section>
+
+      <section class="panel panel-params" id="paramsPanel">
+        <div class="panel-header">
+          <span>Live <code>.param</code> Tuners</span>
+          <button id="btnResetParams" class="btn-mini">Reset</button>
+        </div>
+        <div id="paramSliders" class="param-list">
+          <div class="empty-note">No <code>.param</code> variables declared in netlist.</div>
+        </div>
+      </section>
+
+      <section class="panel panel-topo">
+        <div class="panel-header">
+          <span>Circuit Topology Graph</span>
+          <span id="topoBadge" class="mini-pill">—</span>
+        </div>
+        <div id="topologyContainer" class="topo-canvas-wrap"></div>
+      </section>
+    </aside>
+
+    <!-- RIGHT WORKSPACE: Tabbed Precision Instruments -->
+    <section class="instruments">
+      <div class="inst-bar">
+        <nav class="tabs" id="tabNav">
+          <button class="tab active" data-tab="scope">Oscilloscope <span class="tab-dot" id="dotTran"></span></button>
+          <button class="tab" data-tab="bode">Bode / AC <span class="tab-dot" id="dotAc"></span></button>
+          <button class="tab" data-tab="fft">Spectrum FFT <span class="tab-dot" id="dotFft"></span></button>
+          <button class="tab" data-tab="dcop">DC / Q-Point <span class="tab-dot" id="dotDc"></span></button>
+          <button class="tab" data-tab="mc">Monte Carlo</button>
+          <button class="tab" data-tab="bench">Solver &amp; Benchmarks</button>
+        </nav>
+        <div id="statusPill" class="status-pill">Ready</div>
+      </div>
+
+      <div id="errorBanner" class="error-banner hidden"></div>
+
+      <!-- TAB 1: OSCILLOSCOPE (TRAN) -->
+      <div class="tab-pane active" id="tab-scope">
+        <div class="subbar">
+          <div class="channel-bar" id="scopeChannels"></div>
+          <div class="scope-tools">
+            <label class="toggle-chip small">
+              <input type="checkbox" id="toggleDtOverlay" />
+              <span>Show Δt(t) LTE</span>
+            </label>
+            <label class="toggle-chip small">
+              <input type="checkbox" id="toggleCursors" checked />
+              <span>Cursors A/B</span>
+            </label>
+            <button id="btnResetZoom" class="btn-mini">Autoscale</button>
+          </div>
+        </div>
+
+        <div class="cursor-readout" id="cursorReadout">
+          <span>Drag vertical cursors <b>A</b> / <b>B</b> on plot · Wheel to zoom · Drag trace area to pan</span>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="scopeCanvas"></canvas>
+        </div>
+
+        <div class="metrics-strip" id="scopeMetrics"></div>
+      </div>
+
+      <!-- TAB 2: BODE ANALYZER (AC) -->
+      <div class="tab-pane" id="tab-bode">
+        <div class="subbar">
+          <div class="channel-bar" id="bodeChannels"></div>
+          <div class="scope-tools">
+            <label class="toggle-chip small">
+              <input type="checkbox" id="toggleGroupDelay" />
+              <span>Group Delay</span>
+            </label>
+          </div>
+        </div>
+        <div class="bode-stack">
+          <div class="canvas-stage half">
+            <canvas id="bodeMagCanvas"></canvas>
+          </div>
+          <div class="canvas-stage half">
+            <canvas id="bodePhaseCanvas"></canvas>
+          </div>
+        </div>
+        <div class="metrics-strip" id="bodeMetrics"></div>
+      </div>
+
+      <!-- TAB 3: SPECTRUM ANALYZER (FFT) -->
+      <div class="tab-pane" id="tab-fft">
+        <div class="subbar">
+          <div class="channel-bar" id="fftChannels"></div>
+          <div class="scope-tools">
+            <span class="mini-pill" id="fftMeta">Hann Window · Radix-2 FFT</span>
+          </div>
+        </div>
+        <div class="canvas-stage">
+          <canvas id="fftCanvas"></canvas>
+        </div>
+        <div class="metrics-strip" id="fftMetrics"></div>
+      </div>
+
+      <!-- TAB 4: DC SWEEP & OPERATING POINT -->
+      <div class="tab-pane" id="tab-dcop">
+        <div class="dc-layout">
+          <div class="dc-plot-card" id="dcSweepCard">
+            <div class="card-title">DC Transfer Curve (<code>.dc</code>)</div>
+            <div class="channel-bar" id="dcChannels"></div>
+            <div class="canvas-stage medium">
+              <canvas id="dcCanvas"></canvas>
+            </div>
+          </div>
+
+          <div class="dc-tables">
+            <div class="table-card">
+              <div class="card-title">Node Voltages &amp; Branch Currents (<code>.op</code>)</div>
+              <div id="opNodeTable" class="table-wrap"></div>
+            </div>
+            <div class="table-card">
+              <div class="card-title">Semiconductor Q-Point &amp; Power Dissipation</div>
+              <div id="opDeviceTable" class="table-wrap"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: MONTE CARLO YIELD & ENVELOPE -->
+      <div class="tab-pane" id="tab-mc">
+        <div class="mc-controls">
+          <div class="ctrl-inline">
+            <label>Runs</label>
+            <input type="number" id="mcRuns" value="120" min="10" max="500" step="10" />
+          </div>
+          <div class="ctrl-inline">
+            <label>Mode</label>
+            <select id="mcMode">
+              <option value="">Auto</option>
+              <option value="ac">AC Bode</option>
+              <option value="tran">Transient</option>
+              <option value="op">DC OP</option>
+            </select>
+          </div>
+          <div class="ctrl-inline">
+            <label>Target Node</label>
+            <select id="mcNode"></select>
+          </div>
+          <div class="ctrl-inline">
+            <label>Distribution</label>
+            <select id="mcDist">
+              <option value="gaussian">Gaussian (3σ)</option>
+              <option value="uniform">Uniform</option>
+            </select>
+          </div>
+          <div class="ctrl-inline">
+            <label>Spec ±% (Yield)</label>
+            <input type="number" id="mcSpecPct" value="5" min="0.5" max="50" step="0.5" />
+          </div>
+          <button id="btnRunMcPanel" class="btn btn-accent">Run Parallel Monte Carlo</button>
+        </div>
+
+        <div id="mcSummaryStrip" class="metrics-strip"></div>
+
+        <div class="mc-grid">
+          <div class="mc-card">
+            <div class="card-title">Statistical Waveform Envelope (Ghost Runs · Min/Max · ±1σ · Nominal)</div>
+            <div class="canvas-stage medium">
+              <canvas id="mcEnvCanvas"></canvas>
+            </div>
+          </div>
+          <div class="mc-card">
+            <div class="card-title" id="mcHistTitle">Figure-of-Merit Distribution &amp; Spec Yield</div>
+            <div class="canvas-stage medium">
+              <canvas id="mcHistCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: SOLVER DIAGNOSTICS & SPARSE VS DENSE BENCHMARK -->
+      <div class="tab-pane" id="tab-bench">
+        <div class="bench-top">
+          <div class="diag-cards" id="solverDiagCards"></div>
+          <div class="bench-action-bar">
+            <div>
+              <div class="card-title">Live C++14 MNA Matrix Scaling Benchmark (Sparse LU vs Dense LU)</div>
+              <div class="preset-desc">Compiles and solves 2D resistive-capacitive interconnect meshes (32 → 800 nodes) directly on your CPU, measuring wall time, fill-in %, speedup, and numerical precision.</div>
+            </div>
+            <button id="btnRunBench" class="btn btn-primary">Run CPU Benchmark</button>
+          </div>
+        </div>
+
+        <div class="mc-grid">
+          <div class="mc-card">
+            <div class="card-title">Solve Time Scaling (ms) — Sparse LU vs Dense LU</div>
+            <div class="canvas-stage medium">
+              <canvas id="benchCanvas"></canvas>
+            </div>
+          </div>
+          <div class="mc-card">
+            <div class="card-title">Empirical Benchmark Table (Measured on This Machine)</div>
+            <div id="benchTableWrap" class="table-wrap">
+              <div class="empty-note">Click "Run Live CPU Benchmark" to measure Sparse vs Dense LU scaling on this PC.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/plots.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

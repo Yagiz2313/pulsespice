@@ -1,0 +1,19 @@
+* 10 - BJT Differential Pair Amplifier (Tail Current Bias + Differential AC Gain)
+.param Vin_diff=10m Freq=2k Rc=4.7k Itail=2m
+
+Vcc vcc 0 12
+Vee vee 0 -12
+Vin_p inp 0 SIN(0 {Vin_diff} {Freq}) AC 1 0
+Vin_n inn 0 0
+Q1 vout_n inp tail Q2N2222
+Q2 vout_p inn tail Q2N2222
+Rc1 vcc vout_n {Rc} tol=1%
+Rc2 vcc vout_p {Rc} tol=1%
+Itail tail vee {Itail}
+
+.model Q2N2222 NPN(IS=1.434e-14 BF=220 BR=4 NF=1.0 VAF=100 CJE=20p CJC=8p)
+.op
+.ac dec 35 10 10meg
+.tran 10u 2m
+.four 2k vout_p
+.end

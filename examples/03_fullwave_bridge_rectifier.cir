@@ -1,0 +1,16 @@
+* 03 - Full-Wave Diode Bridge Rectifier + Ripple Filter (1N4148 Nonlinear Diodes)
+.param Vpeak=12 Freq=50 Rload=220 Cfilt=470u
+
+Vac ac_p ac_n SIN(0 {Vpeak} {Freq})
+Rsrc ac_n 0 1m
+D1 ac_p vout D1N4148
+D2 ac_n vout D1N4148
+D3 0 ac_p D1N4148
+D4 0 ac_n D1N4148
+C1 vout 0 {Cfilt} tol=10%
+Rload vout 0 {Rload} tol=5%
+
+.model D1N4148 D(IS=2.52n N=1.752 RS=0.568 CJO=4p VJ=0.7 M=0.333 BV=100 IBV=100u)
+.tran 100u 60m
+.four 100 vout
+.end

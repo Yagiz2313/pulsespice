@@ -1,0 +1,12 @@
+* 01 - First-Order RC Low-Pass Filter (Analytical Step & Bode Benchmark)
+.param Rval=1k Cval=100n Vin_pk=5
+
+Vin in 0 PULSE(0 {Vin_pk} 20u 10n 10n 600u 1.2m) AC 1 0
+R1 in out {Rval} tol=5%
+C1 out 0 {Cval} tol=10%
+
+.op
+.ac dec 35 10 1meg
+.tran 5u 1.2m
+.mc runs=120 seed=42
+.end
